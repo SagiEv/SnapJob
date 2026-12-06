@@ -1,0 +1,106 @@
+name: Release & Deploy to Chrome Web Store
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch:
+    inputs:
+      publish_type:
+        description: 'Chrome Web Store publish mode'
+        type: choice
+        default: DEFAULT_PUBLISH
+        options:
+          - DEFAULT_PUBLISH
+          - STAGED_PUBLISH
+      upload_only:
+        description: 'Upload draft only (do not submit for review)'
+        type: boolean
+        default: false
+      skip_cws_deploy:
+        description: 'Only build ZIP & test (skip Chrome Web Store upload)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Syntax check all source and script files
+        run: |
+          find src scripts -type f \( -name '*.js' -o -name '*.mjs' \) -print0 | xargs -0 -n1 node --check
+
+      - name: Cache isolated test environment (jsdom)
+        uses: actions/cache@v4
+        with:
+          path: /tmp/snapjob-test-env
+          key: snapjob-jsdom-v1-${{ runner.os }}
+
+      - name: Run full extractor test suite
+        run: |
+          if [ ! -d /tmp/snapjob-test-env/node_modules/jsdom ]; then
+            mkdir -p /tmp/snapjob-test-env
+            npm --prefix /tmp/snapjob-test-env install --no-audit --no-fund jsdom
+          fi
+          JSDOM_PATH=/tmp/snapjob-test-env/node_modules/jsdom node --test tests/extractor.test.mjs
+
+      - name: Package extension ZIP & verify integrity (tag === manifest.version)
+        id: pkg
+        run: |
+          if [[ "${{ github.ref_type }}" == "tag" ]]; then
+            node scripts/package.mjs --check-tag "${{ github.ref_name }}"
+          else
+            node scripts/package.mjs
+          fi
+          python3 - dist/snapjob-v*.zip <<'EOF'
+          import sys, zipfile
+          zip_path = sys.argv[1]
+          with zipfile.ZipFile(zip_path) as z:
+              bad = z.testzip()
+              assert bad is None, f"Corrupted ZIP entry: {bad}"
+              names = z.namelist()
+              assert "manifest.json" in names, "manifest.json missing from ZIP root"
+              assert all("\\" not in n for n in names), "Backslash path found in ZIP"
+              forbidden = ("tests/", "scripts/", "docs/", ".github/", "node_modules/")
+              assert not any(n.startswith(forbidden) for n in names), f"Forbidden path in ZIP: {names}"
+              print(f"ZIP verified OK: {len(names)} entries")
+          EOF
+
+      - name: Upload ZIP build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.pkg.outputs.zip_name }}
+          path: ${{ steps.pkg.outputs.zip_path }}
+          retention-days: 30
+
+      - name: Create GitHub Release
+        if: github.ref_type == 'tag'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ${{ steps.pkg.outputs.zip_path }}
+          generate_release_notes: true
+
+      - name: Upload & Publish to Chrome Web Store (API v2)
+        if: ${{ inputs.skip_cws_deploy != true }}
+        env:
+          CWS_PUBLISHER_ID: ${{ secrets.CWS_PUBLISHER_ID }}
+          CWS_EXTENSION_ID: ${{ secrets.CWS_EXTENSION_ID }}
+          CWS_SERVICE_ACCOUNT_JSON: ${{ secrets.CWS_SERVICE_ACCOUNT_JSON }}
+          CWS_CLIENT_ID: ${{ secrets.CWS_CLIENT_ID }}
+          CWS_CLIENT_SECRET: ${{ secrets.CWS_CLIENT_SECRET }}
+          CWS_REFRESH_TOKEN: ${{ secrets.CWS_REFRESH_TOKEN }}
+          CWS_PUBLISH_TYPE: ${{ inputs.publish_type || 'DEFAULT_PUBLISH' }}
+          CWS_UPLOAD_ONLY: ${{ inputs.upload_only || false }}
+        run: |
+          node scripts/cws-deploy.mjs --zip "${{ steps.pkg.outputs.zip_path }}"

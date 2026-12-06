@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SnapJob</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="topbar">
+        <div class="brand">
+          <img src="../../icons/icon48.png" alt="SnapJob" class="logo" />
+          <div>
+            <h1>SnapJob</h1>
+            <span class="subtitle">Shortcut: <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd></span>
+          </div>
+        </div>
+        <button id="refreshBtn" class="icon-btn" type="button" title="Re-extract from active tab">
+          ↻ Re-scan
+        </button>
+      </header>
+
+      <div id="statusBanner" class="banner hidden" role="status"></div>
+
+      <main class="form">
+        <div class="field-row">
+          <label for="companyInput">Company</label>
+          <input id="companyInput" type="text" placeholder="e.g. Google" autocomplete="off" />
+        </div>
+
+        <div class="field-row">
+          <label for="roleInput">Role ID / Title</label>
+          <input id="roleInput" type="text" placeholder="e.g. Frontend Engineer" autocomplete="off" />
+        </div>
+
+        <div class="field-grid">
+          <div class="field-row">
+            <label for="locationInput">Location</label>
+            <input id="locationInput" type="text" placeholder="e.g. Tel Aviv" autocomplete="off" />
+          </div>
+          <div class="field-row">
+            <label for="linkInput">Job Link</label>
+            <input id="linkInput" type="url" placeholder="https://..." autocomplete="off" />
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="label-bar">
+            <label for="descInput">Description</label>
+            <span id="descCount" class="muted">0 chars</span>
+          </div>
+          <textarea id="descInput" rows="6" placeholder="Job description, responsibilities, requirements..."></textarea>
+        </div>
+
+        <details class="preview-box">
+          <summary>JSON Preview & Format Options</summary>
+          <div class="options-row">
+            <label class="toggle">
+              <span>Keys:</span>
+              <select id="keyStyleSelect">
+                <option value="camelCase" selected>camelCase ("company", ...)</option>
+                <option value="labels">Labels ("Company", ...)</option>
+              </select>
+            </label>
+            <label class="checkbox">
+              <input id="prettyCheck" type="checkbox" checked />
+              <span>Pretty JSON</span>
+            </label>
+          </div>
+          <pre id="jsonPreview" class="code-preview"></pre>
+        </details>
+      </main>
+
+      <footer class="actions">
+        <span id="completenessPill" class="pill">Ready</span>
+        <button id="copyBtn" class="primary-btn" type="button">Copy JSON</button>
+      </footer>
+    </div>
+
+    <script src="../shared/text-utils.js"></script>
+    <script src="../shared/schema.js"></script>
+    <script src="popup.js"></script>
+  </body>
+</html>

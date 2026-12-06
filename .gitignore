@@ -1,0 +1,19 @@
+# Build & release artifacts
+dist/
+*.zip
+*.crx
+*.pem
+
+# Dependencies (keep extension root free of node_modules)
+node_modules/
+
+# Secrets & credentials
+*.key
+*service-account*.json
+.env
+.env.*
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+*.log

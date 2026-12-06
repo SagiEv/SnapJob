@@ -1,0 +1,83 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test-and-package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: 1. Syntax check all source and script files
+        run: |
+          find src scripts -type f \( -name '*.js' -o -name '*.mjs' \) -print0 | xargs -0 -n1 node --check
+
+      - name: Cache isolated test environment (jsdom)
+        id: cache-jsdom
+        uses: actions/cache@v4
+        with:
+          path: /tmp/snapjob-test-env
+          key: snapjob-jsdom-v1-${{ runner.os }}
+
+      - name: 2. Install jsdom outside extension root & run extractor tests
+        run: |
+          if [ ! -d /tmp/snapjob-test-env/node_modules/jsdom ]; then
+            mkdir -p /tmp/snapjob-test-env
+            npm --prefix /tmp/snapjob-test-env install --no-audit --no-fund jsdom
+          fi
+          JSDOM_PATH=/tmp/snapjob-test-env/node_modules/jsdom node --test tests/extractor.test.mjs
+
+      - name: 3. Package extension ZIP & verify integrity/allowlist
+        id: pkg
+        run: |
+          node scripts/package.mjs
+          python3 - dist/snapjob-v*.zip <<'EOF'
+          import sys, zipfile
+          zip_path = sys.argv[1]
+          with zipfile.ZipFile(zip_path) as z:
+              bad = z.testzip()
+              assert bad is None, f"Corrupted ZIP entry: {bad}"
+              names = z.namelist()
+              assert "manifest.json" in names, "manifest.json missing from ZIP root"
+              assert all("\\" not in n for n in names), "Backslash path found in ZIP"
+              forbidden = ("tests/", "scripts/", "docs/", ".github/", "node_modules/")
+              assert not any(n.startswith(forbidden) for n in names), f"Forbidden path in ZIP: {names}"
+              print(f"ZIP verified OK: {len(names)} entries")
+          EOF
+
+      - name: 4. Verify CWS deploy script & RS256 JWT signing (dry-run)
+        run: |
+          node - "${{ steps.pkg.outputs.zip_path }}" <<'EOF'
+          const crypto = require('node:crypto');
+          const { execFileSync } = require('node:child_process');
+          const zipPath = process.argv[1];
+          const { privateKey } = crypto.generateKeyPairSync('rsa', {
+            modulusLength: 2048,
+            privateKeyEncoding: { type: 'pkcs8', format: 'pem' }
+          });
+          const fakeSa = JSON.stringify({
+            client_email: 'cws-deployer@example.iam.gserviceaccount.com',
+            private_key: privateKey
+          });
+          execFileSync(
+            process.execPath,
+            ['scripts/cws-deploy.mjs', '--zip', zipPath, '--dry-run'],
+            { env: { ...process.env, CWS_SERVICE_ACCOUNT_JSON: fakeSa }, stdio: 'inherit' }
+          );
+          EOF
