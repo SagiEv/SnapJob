@@ -62,11 +62,13 @@ jobs:
           EOF
 
       - name: 4. Verify CWS deploy script & RS256 JWT signing (dry-run)
+        env:
+          ZIP_PATH: ${{ steps.pkg.outputs.zip_path }}
         run: |
-          node - "${{ steps.pkg.outputs.zip_path }}" <<'EOF'
+          node <<'EOF'
           const crypto = require('node:crypto');
           const { execFileSync } = require('node:child_process');
-          const zipPath = process.argv[1];
+          const zipPath = process.env.ZIP_PATH;
           const { privateKey } = crypto.generateKeyPairSync('rsa', {
             modulusLength: 2048,
             privateKeyEncoding: { type: 'pkcs8', format: 'pem' }
