@@ -13,69 +13,132 @@
           <img src="../../icons/icon48.png" alt="SnapJob" class="logo" />
           <div>
             <h1>SnapJob</h1>
-            <span class="subtitle">Shortcut: <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd></span>
+            <span class="subtitle">Shortcut: <span id="headerShortcut"></span></span>
           </div>
         </div>
-        <button id="refreshBtn" class="icon-btn" type="button" title="Re-extract from active tab">
-          ↻ Re-scan
-        </button>
+        <div class="topbar-actions">
+          <button id="refreshBtn" class="icon-btn" type="button" title="Re-extract from active tab">
+            ↻ Re-scan
+          </button>
+          <button id="settingsBtn" class="icon-btn icon-only" type="button" title="Settings" aria-label="Settings" aria-pressed="false">
+            ⚙
+          </button>
+        </div>
       </header>
 
-      <div id="statusBanner" class="banner hidden" role="status"></div>
+      <!-- Main Capture View -->
+      <div id="mainView" class="view">
+        <div id="statusBanner" class="banner hidden" role="status"></div>
 
-      <main class="form">
-        <div class="field-row">
-          <label for="companyInput">Company</label>
-          <input id="companyInput" type="text" placeholder="e.g. Google" autocomplete="off" />
-        </div>
-
-        <div class="field-row">
-          <label for="roleInput">Role ID / Title</label>
-          <input id="roleInput" type="text" placeholder="e.g. Frontend Engineer" autocomplete="off" />
-        </div>
-
-        <div class="field-grid">
+        <main class="form">
           <div class="field-row">
-            <label for="locationInput">Location</label>
-            <input id="locationInput" type="text" placeholder="e.g. Tel Aviv" autocomplete="off" />
+            <label for="companyInput">Company</label>
+            <input id="companyInput" type="text" placeholder="e.g. Google" autocomplete="off" />
           </div>
+
           <div class="field-row">
-            <label for="linkInput">Job Link</label>
-            <input id="linkInput" type="url" placeholder="https://..." autocomplete="off" />
+            <label for="roleInput">Role ID / Title</label>
+            <input id="roleInput" type="text" placeholder="e.g. Frontend Engineer" autocomplete="off" />
           </div>
+
+          <div class="field-grid">
+            <div class="field-row">
+              <label for="locationInput">Location</label>
+              <input id="locationInput" type="text" placeholder="e.g. New York" autocomplete="off" />
+            </div>
+            <div class="field-row">
+              <label for="linkInput">Job Link</label>
+              <input id="linkInput" type="url" placeholder="https://..." autocomplete="off" />
+            </div>
+          </div>
+
+          <div class="field-row">
+            <div class="label-bar">
+              <label for="descInput">Description</label>
+              <span id="descCount" class="muted">0 chars</span>
+            </div>
+            <textarea id="descInput" rows="6" placeholder="Job description, responsibilities, requirements..."></textarea>
+          </div>
+
+          <details class="preview-box">
+            <summary id="previewSummary">Output Preview (JSON)</summary>
+            <pre id="outputPreview" class="code-preview"></pre>
+          </details>
+        </main>
+
+        <footer class="actions">
+          <span id="completenessPill" class="pill">Ready</span>
+          <button id="copyBtn" class="primary-btn" type="button">Copy JSON</button>
+        </footer>
+      </div>
+
+      <!-- Settings View -->
+      <section id="settingsView" class="view hidden" aria-label="Settings">
+        <div class="settings-header">
+          <button id="backBtn" class="icon-btn" type="button">← Back</button>
+          <h2>Settings</h2>
         </div>
 
-        <div class="field-row">
-          <div class="label-bar">
-            <label for="descInput">Description</label>
-            <span id="descCount" class="muted">0 chars</span>
+        <div class="settings-card">
+          <div class="settings-card-title">Keyboard Shortcut</div>
+          <div id="shortcutRecorder" class="shortcut-box" tabindex="0" role="button" aria-label="Current shortcut">
+            <div id="shortcutDisplay" class="shortcut-keys"></div>
+            <span id="shortcutHintInline" class="shortcut-status">Click Change to customize</span>
           </div>
-          <textarea id="descInput" rows="6" placeholder="Job description, responsibilities, requirements..."></textarea>
+          <div class="shortcut-actions">
+            <button id="recordShortcutBtn" class="secondary-btn" type="button">Change Shortcut</button>
+            <button id="resetShortcutBtn" class="ghost-btn" type="button">Reset Default</button>
+          </div>
+          <div id="shortcutFeedback" class="feedback hidden" role="status"></div>
+          <p class="help-text">
+            Requires <kbd>Alt</kbd>, <kbd>Ctrl</kbd>, or <kbd>Meta</kbd> + any key. Works across English &amp; Hebrew layouts and updates open tabs immediately.
+          </p>
         </div>
 
-        <details class="preview-box">
-          <summary>JSON Preview & Format Options</summary>
-          <div class="options-row">
-            <label class="toggle">
-              <span>Keys:</span>
+        <div class="settings-card">
+          <div class="settings-card-title">Output Format</div>
+          <div class="segmented" role="radiogroup" aria-label="Output format">
+            <button id="formatJsonBtn" class="seg-btn active" type="button" data-format="json" aria-checked="true" role="radio">
+              JSON
+            </button>
+            <button id="formatTsvBtn" class="seg-btn" type="button" data-format="tsv" aria-checked="false" role="radio">
+              TSV (Excel / Sheets)
+            </button>
+          </div>
+
+          <div id="jsonOptions" class="format-options">
+            <div class="option-line">
+              <label for="keyStyleSelect" class="option-label">JSON Keys</label>
               <select id="keyStyleSelect">
-                <option value="camelCase" selected>camelCase ("company", ...)</option>
-                <option value="labels">Labels ("Company", ...)</option>
+                <option value="camelCase">camelCase ("company", "roleTitle", ...)</option>
+                <option value="labels">Labels ("Company", "Role ID / Title", ...)</option>
               </select>
-            </label>
+            </div>
             <label class="checkbox">
               <input id="prettyCheck" type="checkbox" checked />
-              <span>Pretty JSON</span>
+              <span>Pretty-print JSON (indented)</span>
             </label>
           </div>
-          <pre id="jsonPreview" class="code-preview"></pre>
-        </details>
-      </main>
 
-      <footer class="actions">
-        <span id="completenessPill" class="pill">Ready</span>
-        <button id="copyBtn" class="primary-btn" type="button">Copy JSON</button>
-      </footer>
+          <div id="tsvOptions" class="format-options hidden">
+            <label class="checkbox">
+              <input id="tsvHeadersCheck" type="checkbox" checked />
+              <span>Include column names (header row)</span>
+            </label>
+            <div class="tsv-columns">
+              <span>Company</span>
+              <span>Role ID / Title</span>
+              <span>Job Link</span>
+              <span>Description</span>
+              <span>Location</span>
+            </div>
+            <p class="help-text">
+              Uncheck when pasting directly into an already existing Excel or Google Sheets table. Multiline descriptions are quoted so they stay in a single cell.
+            </p>
+          </div>
+          <div id="formatFeedback" class="feedback hidden" role="status"></div>
+        </div>
+      </section>
     </div>
 
     <script src="../shared/text-utils.js"></script>

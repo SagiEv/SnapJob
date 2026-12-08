@@ -29,11 +29,17 @@
     const copied = Boolean(options.copied);
     const missing = Array.isArray(options.missing) ? options.missing : [];
     const job = options.job || {};
-    const jsonText = options.json || '';
+    const copyText = options.output != null ? options.output : (options.json || '');
+    const outputFormat = options.outputFormat === 'tsv' ? 'tsv' : 'json';
+    const formatLabel = outputFormat === 'tsv' ? 'TSV' : 'JSON';
+    const copiedTitle =
+      outputFormat === 'tsv'
+        ? (options.tsvIncludeHeaders === false ? 'Copied Job TSV (row)' : 'Copied Job TSV')
+        : 'Copied Job JSON';
     const descChars = (job.description || '').length;
 
     const statusColor = copied ? '#10b981' : '#f59e0b';
-    const statusTitle = copied ? 'Copied Job JSON' : 'Extracted — Click to Copy';
+    const statusTitle = copied ? copiedTitle : 'Extracted — Click to Copy';
     const roleDisplay = options.roleDisplay || job.roleTitle || '—';
 
     const style = document.createElement('style');
@@ -214,7 +220,7 @@
     const copyBtn = document.createElement('button');
     copyBtn.className = 'copy-btn';
     copyBtn.type = 'button';
-    copyBtn.textContent = copied ? 'Copy again' : 'Copy JSON';
+    copyBtn.textContent = copied ? 'Copy again' : `Copy ${formatLabel}`;
 
     footer.append(badge, copyBtn);
     card.append(header, meta, footer);
@@ -237,9 +243,9 @@
 
     copyBtn.addEventListener('click', async () => {
       if (ns.clipboard) {
-        const res = await ns.clipboard.copyTextToClipboard(jsonText);
+        const res = await ns.clipboard.copyTextToClipboard(copyText);
         if (res.ok) {
-          titleSpan.textContent = 'Copied Job JSON';
+          titleSpan.textContent = copiedTitle;
           dot.style.background = '#10b981';
           copyBtn.textContent = 'Copied!';
           scheduleDismiss(2200);

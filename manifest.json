@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "SnapJob — Job Description to JSON",
   "version": "1.0.0",
-  "description": "Copy structured job details (Company, Role ID / Title, Job Link, Description, Location) as JSON using Alt+Shift+C.",
+  "description": "Copy structured job details (company, role title, link, description, location) as JSON or Excel TSV with one shortcut.",
   "permissions": [
     "activeTab",
     "scripting",

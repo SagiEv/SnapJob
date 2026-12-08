@@ -169,13 +169,15 @@ async function extractFromTab(tab, options = {}) {
 
   const { job, meta } = mergeFrameResults(frameResults, tab.url || '');
   const roleDisplay = textUtils.formatRoleWithId(job.roleTitle, job.roleId, settings.includeRoleId);
-  const json = schema.formatJobJson({ ...job, roleDisplay }, settings);
+  const output = schema.formatJobOutput({ ...job, roleDisplay }, settings);
   const completeness = schema.computeCompleteness({ ...job, roleDisplay }, settings);
 
   const captureRecord = {
     job,
     roleDisplay,
-    json,
+    output,
+    json: output,
+    outputFormat: settings.outputFormat,
     completeness,
     meta,
     settings,
@@ -199,7 +201,10 @@ async function extractFromTab(tab, options = {}) {
           {
             job,
             roleDisplay,
-            json,
+            output,
+            json: output,
+            outputFormat: settings.outputFormat,
+            tsvIncludeHeaders: settings.tsvIncludeHeaders,
             missing: completeness.missing
           }
         ],

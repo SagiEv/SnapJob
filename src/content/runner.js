@@ -23,9 +23,10 @@
   }
 
   async function deliverResult(payload) {
+    const textToCopy = payload.output != null ? payload.output : payload.json;
     let copyRes = { ok: false, method: 'unavailable' };
     if (ns.clipboard && typeof ns.clipboard.copyTextToClipboard === 'function') {
-      copyRes = await ns.clipboard.copyTextToClipboard(payload.json);
+      copyRes = await ns.clipboard.copyTextToClipboard(textToCopy);
     }
 
     if (ns.toast && typeof ns.toast.showToast === 'function') {
@@ -33,7 +34,10 @@
         copied: copyRes.ok,
         job: payload.job,
         roleDisplay: payload.roleDisplay,
-        json: payload.json,
+        output: textToCopy,
+        json: textToCopy,
+        outputFormat: payload.outputFormat || 'json',
+        tsvIncludeHeaders: payload.tsvIncludeHeaders,
         missing: payload.missing
       });
     }

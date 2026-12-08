@@ -1,7 +1,7 @@
 <div align="center">
   <img src="icons/icon128.png" alt="SnapJob Logo" width="84" height="84" />
   <h1>SnapJob</h1>
-  <p><strong>One-shortcut Chrome extension that extracts structured job postings from any career page straight to your clipboard as clean JSON.</strong></p>
+  <p><strong>One-shortcut Chrome extension that extracts structured job postings from any career page straight to your clipboard as clean JSON or Excel-ready TSV.</strong></p>
 
   <p>
     <a href="https://github.com/SagiEv/SnapJob/actions/workflows/ci.yml"><img src="https://github.com/SagiEv/SnapJob/actions/workflows/ci.yml/badge.svg" alt="CI Status" /></a>
@@ -9,7 +9,7 @@
     <img src="https://img.shields.io/badge/JavaScript-Vanilla%20ES-F7DF1E?style=flat-square&logo=javascript&logoColor=black" alt="Vanilla JavaScript" />
     <img src="https://img.shields.io/badge/Build-Zero%20Build%20Step-2EA44F?style=flat-square" alt="Zero Build Step" />
     <img src="https://img.shields.io/badge/Shortcut-Alt%2BShift%2BC-6366F1?style=flat-square" alt="Alt+Shift+C" />
-    <img src="https://img.shields.io/badge/Tests-14%20Passing-10B981?style=flat-square" alt="14 Passing Tests" />
+    <img src="https://img.shields.io/badge/Tests-16%20Passing-10B981?style=flat-square" alt="16 Passing Tests" />
     <img src="https://img.shields.io/badge/Privacy-100%25%20Local-0EA5E9?style=flat-square" alt="100% Local" />
   </p>
 </div>
@@ -18,11 +18,47 @@
 
 ## Overview
 
-Job applications spread across LinkedIn, Workday, Greenhouse, Comeet, Eightfold, Lever, Shopify/WordPress career portals, and RTL Hebrew boards all structure their pages differently. **SnapJob** normalizes any job posting tab into a consistent JSON payload with a single keypress (`Alt+Shift+C`)—ready to paste into Notion, spreadsheets, job trackers, or LLM resume-tailoring workflows.
+Job applications spread across LinkedIn, Workday, Greenhouse, Comeet, Eightfold, Lever, Shopify/WordPress career portals, and RTL Hebrew boards all structure their pages differently. **SnapJob** normalizes any job posting tab into clean **JSON** or **Excel/Sheets TSV** with a single keypress (`Alt+Shift+C`, customizable in Settings)—ready to paste into Excel, Google Sheets, Notion, job trackers, or AI resume & interview-prep workflows.
+
+## Screenshots
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="screenshots/1.png" alt="Capture Any Job Description with Alt+Shift+C" width="100%" />
+      <br />
+      <sub><strong>1. Instant Capture</strong> — Press <code>Alt+Shift+C</code> on any job posting for instant clipboard copy &amp; toast confirmation.</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="screenshots/2.png" alt="Inspect, Edit, and Copy as JSON" width="100%" />
+      <br />
+      <sub><strong>2. Inspect &amp; Edit Popup</strong> — Review or edit all 5 fields, preview output, and copy in one click.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="screenshots/3.png" alt="Analyze Your Job Fit with AI" width="100%" />
+      <br />
+      <sub><strong>3. AI-Ready JSON</strong> — Paste clean structured JSON directly into ChatGPT, Claude, or Gemini for CV matching &amp; tailoring.</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="screenshots/4.png" alt="Copy as TSV and Paste Directly into Excel" width="100%" />
+      <br />
+      <sub><strong>4. Excel &amp; Sheets TSV Mode</strong> — Paste directly into spreadsheets with or without column headers (multiline descriptions stay in one cell).</sub>
+    </td>
+  </tr>
+</table>
+
+<p align="center">
+  <img src="screenshots/5.png" alt="Customizable Shortcut and JSON/TSV Settings Panel" width="76%" />
+  <br />
+  <sub><strong>5. One Shortcut, Two Formats</strong> — Customize your keyboard shortcut live across open tabs and persist your preferred JSON or TSV format in Settings.</sub>
+</p>
 
 ## Features
 
-- **Instant Global Shortcut (`Alt+Shift+C`)** — Works immediately after install without manual Chrome shortcut setup, using physical key detection (`e.code === 'KeyC'`) so it works seamlessly across both English and Hebrew (or other non-Latin) keyboard layouts.
+- **Customizable Global Shortcut (default `Alt+Shift+C`)** — Works immediately after install without manual Chrome setup, using physical key detection (`e.code`) so it works across English and Hebrew (or other non-Latin) keyboard layouts. Rebind it anytime from the **⚙ Settings** panel and open tabs update live.
+- **JSON & TSV (Excel / Google Sheets) Export** — Copy as pretty-printed `camelCase`/`Labels` JSON or switch to **TSV** to paste directly into Excel or Google Sheets (with an option to include or omit column headers when pasting into an existing table, and RFC-4180 quoting so multiline descriptions stay inside a single cell).
 - **4-Layer Extraction Waterfall** — Combines dedicated ATS/job-board adapters, `schema.org/JobPosting` JSON-LD & Microdata, OpenGraph/page metadata, and a DOM heuristic fallback with per-field confidence scoring.
 - **SPA & Embedded Iframe Aware** — Detects stale `<head>` JSON-LD on single-page apps (e.g., LinkedIn split-pane search, Workday) and scans embedded ATS iframes (`allFrames: true`), merging the best fields automatically.
 - **Noise & Boilerplate Pruning** — Strips application forms, CV upload widgets, embedded form builders, share buttons, cookie banners, "All Jobs" links, privacy notices, copyright footers, and visually hidden `sr-only` / `ng-hide` text.
@@ -44,7 +80,7 @@ Pressing `Alt+Shift+C` copies clean, pretty-printed `camelCase` JSON by default:
   "roleTitle": "Frontend Engineer (GOOG-45210)",
   "jobLink": "https://www.google.com/about/careers/applications/jobs/results/123456789-frontend-engineer",
   "description": "About the role\n\nArchitect scalable TypeScript & React interfaces...\n\nResponsibilities\n\n- Collaborate with product and design teams...\n- Own performance and accessibility metrics...",
-  "location": "Tel Aviv, Israel"
+  "location": "Berlin, Germany"
 }
 ```
 
@@ -71,10 +107,10 @@ SnapJob requires no build step—load it directly into any Chromium-based browse
 
 | Action | How |
 | :--- | :--- |
-| **Quick Copy JSON** | Open any job posting tab and press **`Alt+Shift+C`** |
-| **Inspect / Edit / Format** | Click the **SnapJob** toolbar icon |
+| **Quick Copy (JSON or TSV)** | Open any job posting tab and press **`Alt+Shift+C`** *(or your custom shortcut)* |
+| **Inspect / Edit / Copy** | Click the **SnapJob** toolbar icon |
+| **Change Shortcut or Output Format** | Click the **`⚙`** Settings button in the popup to record a new shortcut or switch between **JSON** and **TSV (Excel / Sheets)** (with or without column headers) |
 | **Re-scan SPA Tab** | Click **`↻ Re-scan`** in the popup after navigating to a new listing |
-| **Customize Chrome Shortcut** | Visit `chrome://extensions/shortcuts` if you prefer a different keybind |
 
 ---
 
@@ -162,7 +198,7 @@ SnapJob/
 │       ├── popup.css               # Popup styling
 │       └── popup.js                # Popup controller, live JSON preview & settings sync
 └── tests/
-    ├── extractor.test.mjs          # 14 automated Node test cases across all extraction layers
+    ├── extractor.test.mjs          # 16 automated Node test cases (extractors, TSV & shortcut schema)
     └── fixtures/                   # 13 real-world HTML snapshots (LinkedIn, Workday, Comeet, Eightfold, Hebrew RTL, etc.)
 ```
 
@@ -199,3 +235,9 @@ SnapJob runs **100% locally in your browser** and makes **zero external network 
 | `scripting` | Injects the extractor, clipboard helper, and toast notification into the active tab and embedded ATS iframes. |
 | `storage` | Saves your format preferences (`camelCase`/`Labels`, pretty-print) and the latest capture for the popup. |
 | `host_permissions` (`http://*/*`, `https://*/*`) | Enables the automatic `Alt+Shift+C` keyboard listener across job sites and cross-origin ATS iframes. |
+
+---
+
+<p align="center">
+  <img src="screenshots/banner.png" alt="SnapJob — Stop Copying. Start Tracking." width="100%" height="220" />
+</p>

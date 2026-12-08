@@ -297,3 +297,78 @@ test('Resilience: Malformed JSON-LD and sparse page never throw and still produc
     'Location'
   ]);
 });
+
+test('Schema: TSV (Excel/Sheets) formatting with/without headers & RFC-4180 multiline escaping', () => {
+  const html = loadFixture('jsonld-google.html');
+  const url = 'https://www.google.com/about/careers/applications/jobs/results/123456789-frontend-engineer';
+  const { snapjob } = runExtractorOnHtml(html, url);
+
+  const sampleJob = {
+    company: 'Acme "Cloud"\tCorp',
+    roleTitle: 'Frontend Engineer',
+    roleId: 'ENG-42',
+    jobLink: url,
+    description: 'Line 1: Build "fast" UIs\n- Bullet A\n- Bullet B',
+    location: 'Tel Aviv, Israel'
+  };
+
+  // 1. With column headers
+  const tsvWithHeaders = snapjob.schema.formatJobOutput(sampleJob, {
+    outputFormat: 'tsv',
+    tsvIncludeHeaders: true
+  });
+  const lines = tsvWithHeaders.split('\n');
+  assert.equal(lines[0], 'Company\tRole ID / Title\tJob Link\tDescription\tLocation');
+  assert.match(tsvWithHeaders, /"Acme ""Cloud"" Corp"\tFrontend Engineer \(ENG-42\)\t/);
+  // Multiline description must be wrapped in double quotes with internal quotes doubled so Excel keeps it in 1 cell
+  assert.match(tsvWithHeaders, /"Line 1: Build ""fast"" UIs\n- Bullet A\n- Bullet B"\tTel Aviv, Israel$/);
+
+  // 2. Without column headers (for pasting into an existing spreadsheet table)
+  const tsvRowOnly = snapjob.schema.formatJobOutput(sampleJob, {
+    outputFormat: 'tsv',
+    tsvIncludeHeaders: false
+  });
+  assert.doesNotMatch(tsvRowOnly, /^Company\tRole ID \/ Title/);
+  assert.match(tsvRowOnly, /^"Acme ""Cloud"" Corp"\tFrontend Engineer \(ENG-42\)\t/);
+
+  // 3. Explicit tab escaping inside escapeTsvCell
+  assert.equal(snapjob.schema.escapeTsvCell('a\tb'), '"a\tb"');
+  assert.equal(snapjob.schema.escapeTsvCell('plain text'), 'plain text');
+});
+
+test('Schema: Custom shortcut normalization, validation, and display formatting', () => {
+  const html = '<!doctype html><html><body></body></html>';
+  const { snapjob } = runExtractorOnHtml(html, 'https://example.com');
+  const { normalizeShortcut, formatShortcutParts, normalizeSettings, DEFAULT_SHORTCUT } = snapjob.schema;
+  const plain = (v) => JSON.parse(JSON.stringify(v));
+
+  // Default shortcut
+  assert.deepEqual(plain(formatShortcutParts(DEFAULT_SHORTCUT)), ['Alt', 'Shift', 'C']);
+
+  // Valid custom shortcut (Ctrl+Shift+J)
+  const custom = normalizeShortcut({ ctrlKey: true, shiftKey: true, code: 'KeyJ' });
+  assert.deepEqual(plain(custom), {
+    altKey: false,
+    shiftKey: true,
+    ctrlKey: true,
+    metaKey: false,
+    code: 'KeyJ',
+    label: 'J'
+  });
+  assert.deepEqual(plain(formatShortcutParts(custom)), ['Ctrl', 'Shift', 'J']);
+
+  // Invalid shortcuts (no primary modifier, or modifier-only key) fall back safely to default Alt+Shift+C
+  assert.deepEqual(plain(normalizeShortcut({ shiftKey: true, code: 'KeyC' })), plain(DEFAULT_SHORTCUT));
+  assert.deepEqual(plain(normalizeShortcut({ altKey: true, code: 'ShiftLeft' })), plain(DEFAULT_SHORTCUT));
+  assert.deepEqual(plain(normalizeShortcut(null)), plain(DEFAULT_SHORTCUT));
+
+  // normalizeSettings preserves outputFormat, tsvIncludeHeaders, and shortcut
+  const settings = normalizeSettings({
+    outputFormat: 'tsv',
+    tsvIncludeHeaders: false,
+    shortcut: custom
+  });
+  assert.equal(settings.outputFormat, 'tsv');
+  assert.equal(settings.tsvIncludeHeaders, false);
+  assert.deepEqual(plain(settings.shortcut), plain(custom));
+});
